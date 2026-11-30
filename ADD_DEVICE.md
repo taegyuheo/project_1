@@ -10,9 +10,9 @@
 | 단계 | 할 일 | 파일 |
 |---|---|---|
 | 1 | 새 장치 클래스 만들기 | `devices/새장치.py` |
-| 2 | 핀 번호 등 설정값 추가 | `config.py` |
+| 2 | 핀 번호 등 설정값 추가 | `devices_config.py` |
 | 3 | 밖으로 내보내기 | `devices/__init__.py` |
-| 4 | 실제로 동작 확인 | `hardware_check.py` |
+| 4 | 실제로 동작 확인 | `device_check.py` |
 | 5 | 자동 테스트 추가 (선택) | `tests/test_devices.py` |
 
 ---
@@ -58,7 +58,7 @@ class 새장치(Device):                      # ① Device를 물려받기
 1. **`Device`를 물려받고**, `__init__` 맨 처음에 `super().__init__()`을 부릅니다.
 2. **`off()`, `status()`, `release()` 세 개는 반드시 만듭니다.**
    안 만들면 `close()`를 부를 때 `NotImplementedError`가 납니다.
-3. **핀 번호는 클래스 안에 직접 쓰지 않고** 생성자로 넘겨받습니다. (값은 `config.py`에)
+3. **핀 번호는 클래스 안에 직접 쓰지 않고** 생성자로 넘겨받습니다. (값은 `devices_config.py`에)
 4. **`pin_factory=None` 매개변수를 받아서** gpiozero에 넘겨줍니다. (자동 테스트용)
 5. 장치를 움직이는 메서드는 **맨 앞에서 `self.check_open()`**을 부릅니다.
 6. 허용하지 않은 값이 들어오면 **`ValueError`**를 냅니다.
@@ -123,7 +123,7 @@ class Relay(Device):
 > ⚠️ 릴레이 모듈 중에는 **LOW일 때 켜지는 것**이 많습니다.
 > 켜라고 했는데 꺼지면 `OutputDevice(pin, active_high=False, ...)`로 바꾸세요.
 
-### ② `config.py`에 추가
+### ② `devices_config.py`에 추가
 
 ```python
 # 릴레이 핀 (BCM 번호)
@@ -136,12 +136,12 @@ RELAY_PIN = 24
 from devices.relay import Relay
 ```
 
-### ④ `hardware_check.py`에서 확인
+### ④ `device_check.py`에서 확인
 
 ```python
 from devices import Buzzer, Relay, TrafficLight
 
-relay = Relay(config.RELAY_PIN)
+relay = Relay(devices_config.RELAY_PIN)
 
 try:
     ...
@@ -205,7 +205,7 @@ def test_릴레이_켜고_끄기():
 1. [gpiozero 공식 문서](https://gpiozero.readthedocs.io/)에서 해당 클래스를 찾습니다.
 2. 새 파일 윗부분에 사용법을 주석으로 정리합니다. (위 릴레이 예시처럼)
 3. 기본 틀에 맞춰 클래스를 만듭니다.
-4. `hardware_check.py`로 실제 동작을 확인합니다.
+4. `device_check.py`로 실제 동작을 확인합니다.
 5. `python3 -m pytest`로 기존 기능이 망가지지 않았는지 확인합니다.
 
 ---
@@ -228,7 +228,7 @@ def test_릴레이_켜고_끄기():
 - [ ] `__init__` 맨 처음에 `super().__init__()`을 불렀나요?
 - [ ] `off()`, `status()`, `release()`를 모두 만들었나요?
 - [ ] `pin_factory=None`을 받아서 gpiozero에 넘겼나요?
-- [ ] 핀 번호를 `config.py`에 넣었나요? (다른 장치와 겹치지 않나요?)
+- [ ] 핀 번호를 `devices_config.py`에 넣었나요? (다른 장치와 겹치지 않나요?)
 - [ ] `devices/__init__.py`에 `from devices.새장치 import 새장치`를 추가했나요?
-- [ ] `hardware_check.py`의 `finally`에 `새장치.close()`를 추가했나요?
+- [ ] `device_check.py`의 `finally`에 `새장치.close()`를 추가했나요?
 - [ ] `python3 -m pytest`가 모두 통과하나요?

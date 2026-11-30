@@ -36,7 +36,7 @@ from gpiozero import (
 from devices.base import Device
 
 # 기본 속도표: {속도 이름: (울리는 시간, 쉬는 시간)}  단위는 초
-# 실제 값은 config.py에서 정해서 넘겨줍니다.
+# 실제 값은 devices_config.py에서 정해서 넘겨줍니다.
 DEFAULT_SPEEDS = {
     "slow": (0.2, 0.8),
     "fast": (0.1, 0.2),
