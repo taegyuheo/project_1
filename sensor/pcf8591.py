@@ -13,7 +13,8 @@
 #
 # smbus 사용법
 #   bus = smbus.SMBus(1)               I2C 1번 버스 열기
-#   bus.write_byte(0x48, 채널)          어느 채널을 읽을지 알려 주기 (0 ~ 3)
+#   bus.write_byte(0x48, 0x40 | 채널)   어느 채널을 읽을지 알려 주기 (채널 0 ~ 3)
+#                                       0x40은 PCF8591 예제들이 공통으로 쓰는 '제어 바이트' 기본값
 #   bus.read_byte(0x48)                값 읽기 (0 ~ 255)
 #   bus.close()                        버스 닫기
 #
@@ -27,6 +28,10 @@
 
 # 채널은 0, 1, 2, 3만 있음
 CHANNELS = (0, 1, 2, 3)
+
+# 제어 바이트의 기본값. 여기에 채널 번호(0~3)를 더해서 보냄
+# (채널 번호만 보내면 변환 결과가 안 오고 128(0x80)만 계속 읽히는 경우가 있었음)
+CONTROL_BASE = 0x40
 
 
 def value_to_voltage(value, vref=3.3):
@@ -60,7 +65,7 @@ class PCF8591:
             raise ValueError("허용되지 않은 채널입니다: " + str(channel))
 
         # 어느 채널을 읽을지 알려 주기
-        self.bus.write_byte(self.address, channel)
+        self.bus.write_byte(self.address, CONTROL_BASE | channel)
 
         # 첫 번째 값은 직전 변환 결과라서 버림
         self.bus.read_byte(self.address)
