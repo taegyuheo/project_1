@@ -9,9 +9,9 @@ import time
 import pytest
 from gpiozero.pins.mock import MockFactory
 
-from devices import Buzzer, TrafficLight, WaterPump
+from devices import Buzzer, Fan, TrafficLight, WaterPump
 
-RED, YELLOW, GREEN, BUZZER, PUMP = 17, 27, 22, 23, 18
+RED, YELLOW, GREEN, BUZZER, PUMP, FAN = 17, 27, 22, 23, 18, 24
 
 
 def is_on(factory, pin):
@@ -232,3 +232,56 @@ def test_펌프_반납하면_꺼지고_사용_불가():
         pump.on()
 
     pump.close()  # 두 번 불러도 오류가 나지 않아야 함
+
+
+# ---------------- 환풍기 테스트 ----------------
+
+def test_환풍기_처음에는_꺼짐():
+    factory = MockFactory()
+    fan = Fan(FAN, pin_factory=factory)
+
+    assert not is_on(factory, FAN)
+    assert fan.status() == {"device": "fan", "on": False}
+
+    fan.close()
+
+
+def test_환풍기_켜고_끄기():
+    factory = MockFactory()
+    fan = Fan(FAN, pin_factory=factory)
+
+    fan.on()
+    assert is_on(factory, FAN)
+    assert fan.status()["on"] is True
+
+    fan.off()
+    assert not is_on(factory, FAN)
+    assert fan.status()["on"] is False
+
+    fan.close()
+
+
+def test_환풍기_두_번_켜도_계속_켜져_있음():
+    factory = MockFactory()
+    fan = Fan(FAN, pin_factory=factory)
+
+    fan.on()
+    fan.on()
+    assert is_on(factory, FAN)
+    assert fan.status()["on"] is True
+
+    fan.close()
+
+
+def test_환풍기_반납하면_꺼지고_사용_불가():
+    factory = MockFactory()
+    fan = Fan(FAN, pin_factory=factory)
+
+    fan.on()
+    fan.close()
+    assert not is_on(factory, FAN)
+
+    with pytest.raises(RuntimeError):
+        fan.on()
+
+    fan.close()  # 두 번 불러도 오류가 나지 않아야 함
