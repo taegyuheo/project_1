@@ -10,7 +10,7 @@ BROKER_PORT = 1883
 TOPIC_CAMERA = "camera/status"
 
 # B(카메라)가 몇 초마다 가짜 데이터를 보낼지
-SEND_INTERVAL = 2.0
+SEND_INTERVAL = 0.5
 
 # 상태를 나누는 온도 기준 (섭씨). B(카메라)가 이 기준으로 상태를 정해서 보냅니다.
 #   정상: WARNING_TEMP 미만
