@@ -19,6 +19,11 @@ SEND_INTERVAL = 0.5
 WARNING_TEMP = 60
 DANGER_TEMP = 100
 
+# 가짜 온도가 오르내리는 범위와 한 번에 변하는 크기 (섭씨)
+TEMP_MIN = 20
+TEMP_MAX = 150
+TEMP_STEP = 5
+
 # 받은 상태(A가 LED를 켤 때 사용): {상태: LED 색}
 STATE_TO_COLOR = {
     "normal": "green",

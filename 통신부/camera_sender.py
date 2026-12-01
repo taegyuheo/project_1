@@ -8,13 +8,13 @@
 # state는 온도로 정합니다 (기준은 config.py의 WARNING_TEMP, DANGER_TEMP).
 #   normal(정상) / warning(경고) / danger(위험)
 #
-# 정상, 경고, 위험 구간이 골고루 나오도록 온도를 무작위로 만듭니다.
+# 가짜 온도는 20도에서 150도까지 5도씩 올라갔다가 다시 20도까지 내려오기를 반복합니다.
+# (범위와 간격은 config.py의 TEMP_MIN, TEMP_MAX, TEMP_STEP)
 # 실제 카메라가 준비되면 read_temperature() 부분만 실제 온도 값으로 바꾸면 됩니다.
 #
 # 필요한 라이브러리: pip install paho-mqtt
 
 import json
-import random
 from datetime import datetime
 from time import sleep
 
@@ -23,17 +23,26 @@ import paho.mqtt.client as mqtt
 import config as cfg
 
 
+# 가짜 온도의 현재 값과 방향 (+1: 올라가는 중, -1: 내려가는 중)
+_temp = cfg.TEMP_MIN - cfg.TEMP_STEP  # 첫 호출에서 TEMP_MIN부터 시작하도록
+_direction = 1
+
+
 def read_temperature():
-    """가짜 온도를 하나 만든다. (실제 카메라에서는 여기를 바꿈)"""
-    # 대략 정상 60%, 경고 25%, 위험 15% 비율로 나오게 함
-    pick = random.random()
-    if pick < 0.60:
-        temp = random.uniform(20, cfg.WARNING_TEMP - 0.1)
-    elif pick < 0.85:
-        temp = random.uniform(cfg.WARNING_TEMP, cfg.DANGER_TEMP - 0.1)
-    else:
-        temp = random.uniform(cfg.DANGER_TEMP, cfg.DANGER_TEMP + 50)
-    return round(temp, 1)
+    """가짜 온도를 하나 만든다. (실제 카메라에서는 여기를 바꿈)
+
+    TEMP_MIN ~ TEMP_MAX 사이를 TEMP_STEP씩 올랐다 내렸다 반복한다.
+    """
+    global _temp, _direction
+
+    _temp += _direction * cfg.TEMP_STEP
+    if _temp >= cfg.TEMP_MAX:
+        _temp = cfg.TEMP_MAX
+        _direction = -1
+    elif _temp <= cfg.TEMP_MIN:
+        _temp = cfg.TEMP_MIN
+        _direction = 1
+    return _temp
 
 
 def temperature_to_state(temp):
