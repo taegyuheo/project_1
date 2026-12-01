@@ -3,7 +3,7 @@
 
 # 브로커(B 라즈베리파이)의 IP 주소. B에서 hostname -I 로 확인한 값을 넣으세요.
 # B에서 judge_receiver.py를 돌릴 때는 "localhost"여도 됩니다.
-BROKER_HOST = "192.168.0.10"
+BROKER_HOST = "192.168.20.44"
 BROKER_PORT = 1883
 
 # 카메라 데이터를 주고받는 토픽
