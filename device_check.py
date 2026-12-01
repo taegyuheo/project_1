@@ -1,4 +1,4 @@
-# 실제 LED, 부저, 워터펌프, 환풍기를 눈과 귀로 확인하는 스크립트
+# 실제 LED, 부저, 워터펌프(여러 개), 환풍기를 눈과 귀로 확인하는 스크립트
 # 실행: python3 device_check.py
 # 중간에 멈추려면 Ctrl+C를 누르세요.
 
@@ -12,9 +12,11 @@ light = TrafficLight(
     devices_config.RED_PIN, devices_config.YELLOW_PIN, devices_config.GREEN_PIN
 )
 buzzer = Buzzer(devices_config.BUZZER_PIN, speeds=devices_config.BUZZER_SPEEDS)
-pump = WaterPump(
-    devices_config.PUMP_PIN, active_high=devices_config.PUMP_ACTIVE_HIGH
-)
+# 워터펌프는 devices_config.PUMPS에 적힌 만큼 모두 만듦: {이름: WaterPump}
+pumps = {
+    name: WaterPump(pin, active_high=devices_config.PUMP_ACTIVE_HIGH, name=name)
+    for name, pin in devices_config.PUMPS.items()
+}
 fan = Fan(devices_config.FAN_PIN)
 
 try:
@@ -43,23 +45,41 @@ try:
     sleep(5)
 
     # 펌프는 물 없이 오래 돌리면 고장 날 수 있으므로 짧게(2초)만 확인합니다.
-    print("5) 워터펌프 켜기 (2초)")
-    pump.on()
-    print("  ", pump.status())
-    sleep(2)
+    # 펌프를 하나씩 차례로 확인한 뒤, 마지막에 모두 함께 켜서 어댑터가 버티는지 봅니다.
+    step = 5
+    for name, pump in pumps.items():
+        print("{}) 워터펌프 {} 켜기 (2초)".format(step, name))
+        pump.on()
+        print("  ", [p.status() for p in pumps.values()])
+        sleep(2)
 
-    print("6) 워터펌프 끄기")
-    pump.off()
-    print("  ", pump.status())
-    sleep(2)
+        print("{}) 워터펌프 {} 끄기".format(step + 1, name))
+        pump.off()
+        print("  ", [p.status() for p in pumps.values()])
+        sleep(2)
+        step += 2
+
+    if len(pumps) > 1:
+        print("{}) 워터펌프 모두 함께 켜기 (2초)".format(step))
+        for pump in pumps.values():
+            pump.on()
+        print("  ", [p.status() for p in pumps.values()])
+        sleep(2)
+
+        print("{}) 워터펌프 모두 끄기".format(step + 1))
+        for pump in pumps.values():
+            pump.off()
+        print("  ", [p.status() for p in pumps.values()])
+        sleep(2)
+        step += 2
 
     # 바람이 거꾸로 불면 코드가 아니라 모터 선 두 가닥을 서로 바꾸세요.
-    print("7) 환풍기 켜기 (3초)")
+    print("{}) 환풍기 켜기 (3초)".format(step))
     fan.on()
     print("  ", fan.status())
     sleep(3)
 
-    print("8) 환풍기 끄기")
+    print("{}) 환풍기 끄기".format(step + 1))
     fan.off()
     print("  ", fan.status())
     sleep(2)
@@ -72,6 +92,7 @@ finally:
     # 정상으로 끝나든, Ctrl+C로 멈추든, 오류가 나든 항상 실행됨
     light.close()
     buzzer.close()
-    pump.close()
+    for pump in pumps.values():
+        pump.close()
     fan.close()
     print("모든 장치를 끄고 반납했습니다.")

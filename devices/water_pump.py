@@ -31,8 +31,11 @@ from devices.base import Device
 class WaterPump(Device):
     """워터펌프. on()으로 켜면 off()를 부를 때까지 계속 돌아갑니다."""
 
-    def __init__(self, pin, active_high=True, pin_factory=None):
+    def __init__(self, pin, active_high=True, pin_factory=None, name="water_pump"):
         super().__init__()
+
+        # 펌프를 여러 개 쓸 때 어느 펌프인지 구분하는 이름 (status()에 들어감)
+        self.name = name
 
         # gpiozero의 OutputDevice를 안에 넣어 두고 사용합니다.
         # active_high=False로 만들면, 켜라는 명령에 핀이 LOW가 됩니다.
@@ -61,8 +64,8 @@ class WaterPump(Device):
         self.is_on = False
 
     def status(self):
-        """켜져 있는지 알려 줍니다. 예: {"device": "water_pump", "on": True}"""
-        return {"device": "water_pump", "on": self.is_on}
+        """이름과 켜져 있는지를 알려 줍니다. 예: {"device": "water_pump", "name": "pump1", "on": True}"""
+        return {"device": "water_pump", "name": self.name, "on": self.is_on}
 
     def release(self):
         """gpiozero 핀을 반납합니다. (close()가 대신 불러 줍니다)"""

@@ -9,10 +9,14 @@ GREEN_PIN = 22
 # 부저 핀 (BCM 번호)
 BUZZER_PIN = 23
 
-# 워터펌프 릴레이 핀 (BCM 번호)
-PUMP_PIN = 18
+# 워터펌프 릴레이 핀 (BCM 번호): {펌프 이름: 핀}
+# 펌프를 더 쓰려면 한 줄을 추가하세요. (이름은 communication/config.py의 PUMP_RULES와 같아야 함)
+PUMPS = {
+    "pump1": 18,
+    "pump2": 25,
+}
 
-# 릴레이 모듈이 HIGH일 때 켜지면 True, LOW일 때 켜지면 False
+# 릴레이 모듈이 HIGH일 때 켜지면 True, LOW일 때 켜지면 False (모든 펌프에 똑같이 적용)
 # 펌프가 반대로 동작하면(켜라는데 꺼지고, 끄라는데 켜지면) 이 값을 바꾸세요.
 PUMP_ACTIVE_HIGH = True
 
