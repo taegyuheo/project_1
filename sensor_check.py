@@ -48,14 +48,14 @@ try:
         average = status["value"]
 
         if state == "error":
-            print("[오류] 읽기에 연속으로 실패했습니다. SDA/SCL 선과 전원 연결을 확인하세요.")
+            print("현재 상태: 오류 | 읽기에 연속으로 실패했습니다. SDA/SCL 선과 전원 연결을 확인하세요.")
         elif average is None:
             # 아직 한 번도 못 읽었을 때
-            print("[" + name + "] 아직 읽은 값이 없습니다.")
+            print("현재 상태: " + name + " | 아직 읽은 값이 없습니다.")
         else:
             voltage = value_to_voltage(average, cfg.VREF)
             bar = "#" * int(average // 8)  # 값이 클수록 막대가 길어짐
-            text = "[{}] 평균: {:5.1f}  전압: {:.2f}V  {}".format(name, average, voltage, bar)
+            text = "현재 상태: {} | 평균: {:5.1f}  전압: {:.2f}V  {}".format(name, average, voltage, bar)
             if state == "warming_up":
                 text += "  (예열 남은 시간 {:.0f}초)".format(gas.warmup_remaining())
             print(text)

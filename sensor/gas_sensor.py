@@ -40,13 +40,13 @@ class GasSensor:
 
     def __init__(
         self,
-        adc,
-        channel,
-        thresholds,
-        average_count=3,
-        warmup_seconds=60,
-        max_failures=3,
-        clock=None,
+        adc,                    # ADC 모듈 객체 (pcf8591)
+        channel,                # 센서가 연결된 채널 (0~3)
+        thresholds,             # 기준값 딕셔너리
+        average_count=3,        # 평균을 낼 값의 개수
+        warmup_seconds=60,      # 예열 시간(초)
+        max_failures=3,         # 몇 번 연속 실패하면 error로 볼지
+        clock=None,             # 현재 시간을 주는 함수
     ):
         # 기준값표 검사: 빠진 이름이 있으면 오류
         for key in THRESHOLD_KEYS:
@@ -80,11 +80,11 @@ class GasSensor:
         self.clock = clock
         self.start_time = self.clock()
 
-        self.values = []       # 최근에 읽은 값들 (평균 낼 때 사용)
-        self.average = None    # 최근 평균 (아직 못 읽었으면 None)
-        self.failures = 0      # 연속으로 읽기에 실패한 횟수
-        self.level = "normal"  # 정상/주의/위험 중 마지막 판정 (내려올 때 기준 확인용)
-        self.state = "warming_up"  # 지금 알려 줄 상태
+        self.values = []            # 최근에 읽은 값들 (평균 낼 때 사용)
+        self.average = None         # 최근 평균 (아직 못 읽었으면 None)
+        self.failures = 0           # 연속으로 읽기에 실패한 횟수
+        self.level = "normal"       # 정상/주의/위험 중 마지막 판정 (내려올 때 기준 확인용)
+        self.state = "warming_up"   # 지금 알려 줄 상태
 
     def update(self):
         """센서를 한 번 읽고 상태를 정해서 돌려줍니다."""
@@ -111,7 +111,8 @@ class GasSensor:
         if len(self.values) > self.average_count:
             self.values.pop(0)
 
-        self.average = sum(self.values) / len(self.values)
+        # 측정된 값 평균 계산
+        self.average = sum(self.values) / len(self.values)  # 최종 측정 값
         self.level = self.judge(self.average)
 
         # 예열 시간 동안은 상태를 알리지 않음 (평균과 판정은 계속 쌓아 둠)
@@ -126,14 +127,19 @@ class GasSensor:
         """평균값으로 정상/주의/위험을 정합니다. 이전 판정(self.level)도 함께 봅니다."""
         t = self.thresholds
 
+        # 평균이 danger_on 보다 큼-> danger
         if average >= t["danger_on"]:
             return "danger"
+        # 이전이 danger이고 평균이 danger_off 보다 큼 -> danger 유지
         if self.level == "danger" and average > t["danger_off"]:
             return "danger"
+        # 평균이 caution_on 보다 큼 -> caution
         if average >= t["caution_on"]:
             return "caution"
+        # 이전이 danger, caution이고 평균이 caution_off 보다 큼 -> caution 유지
         if self.level in ("caution", "danger") and average > t["caution_off"]:
             return "caution"
+        # 그 외 -> normal
         return "normal"
 
     def warmup_remaining(self):
@@ -151,3 +157,25 @@ class GasSensor:
         else:
             value = round(self.average, 1)
         return {"device": "gas_sensor", "state": self.state, "value": value}
+
+
+"""
+사용방법
+
+from sensor.pcf8591 import PCF8591
+from sensor.gas_sensor import GasSensor
+import time
+
+adc = PCF8591()
+gas = GasSensor(
+    adc, channel=0,
+    thresholds={"caution_on": 80, "caution_off": 70,
+                "danger_on": 150, "danger_off": 130},
+)
+
+while True:
+    state = gas.update()
+    print(gas.status())
+    time.sleep(0.5)
+    
+"""

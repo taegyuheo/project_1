@@ -27,8 +27,8 @@ MAX_READ_FAILURES = 3
 #   주의: 60 이상이면 들어가고, 50 이하가 되어야 풀림
 #   위험: 130 이상이면 들어가고, 100 이하가 되어야 풀림
 GAS_THRESHOLDS = {
-    "caution_on": 60,
-    "caution_off": 50,
-    "danger_on": 130,
-    "danger_off": 100,
+    "caution_on": 100,
+    "caution_off": 70,
+    "danger_on": 180,
+    "danger_off": 110,
 }

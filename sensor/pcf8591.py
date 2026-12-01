@@ -45,10 +45,12 @@ class PCF8591:
     def __init__(self, address=0x48, bus_number=1, bus=None):
         # bus: 테스트용 가짜 버스를 넣는 자리 (평소에는 비워 둠)
         if bus is None:
+            # smbus: I2C 통신으로 부품과 데이터를 주소받을 떄 쓰는 파이썬 모듈 (라즈베리파이 같은 리눅스 보드에서 사용)
             # smbus는 라즈베리파이에만 있어서, 실제로 필요할 때만 가져옴
             # (이렇게 하면 smbus가 없는 컴퓨터에서도 테스트를 돌릴 수 있음)
             import smbus
 
+            # I2C 버스 열기(라즈베리파이는 보통 1번)
             bus = smbus.SMBus(bus_number)
 
         self.bus = bus
@@ -65,9 +67,11 @@ class PCF8591:
             raise ValueError("허용되지 않은 채널입니다: " + str(channel))
 
         # 어느 채널을 읽을지 알려 주기
+        # .bus.write_byte(주소, 값) : 1바이트 보내기
         self.bus.write_byte(self.address, CONTROL_BASE | channel)
 
         # 첫 번째 값은 직전 변환 결과라서 버림
+        # .bus.read_byte(주소) : 1바이트 읽기
         self.bus.read_byte(self.address)
 
         # 두 번째 값이 지금 채널의 값
@@ -79,3 +83,16 @@ class PCF8591:
             return
         self.closed = True
         self.bus.close()
+
+
+"""
+사용 방법
+
+from sensor.pcf8591 import PCF8591, value_to_voltage
+
+adc = PCF8591()
+v = adc.read(0)               # 0~255
+print(v, value_to_voltage(v)) # 값과 전압
+adc.close()
+
+"""
