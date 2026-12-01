@@ -1,4 +1,4 @@
-# A(카메라 라즈베리파이)에서 실행: 카메라 대신 가짜 데이터를 만들어 브로커로 보냅니다.
+# B(카메라 라즈베리파이)에서 실행: 카메라 대신 가짜 데이터를 만들어 브로커로 보냅니다.
 # 실행: python3 camera_sender.py
 # 멈추려면 Ctrl+C를 누르세요.
 #
@@ -53,7 +53,7 @@ try:
     client.connect(cfg.BROKER_HOST, cfg.BROKER_PORT, keepalive=60)
 except OSError as e:
     print("접속 실패: " + str(e))
-    print("config.py의 BROKER_HOST가 맞는지, B에서 mosquitto가 실행 중인지 확인하세요.")
+    print("config.py의 BROKER_HOST가 맞는지, A에서 mosquitto가 실행 중인지 확인하세요.")
     raise SystemExit(1)
 
 # 네트워크 처리(재접속 포함)를 백그라운드 스레드에서 함
