@@ -12,13 +12,16 @@ TOPIC_CAMERA = "camera/status"
 # B(카메라)가 몇 초마다 가짜 데이터를 보낼지
 SEND_INTERVAL = 2.0
 
-# 상태를 나누는 기준값 (motion_level, 0~100)
-#   정상: WARNING_LEVEL 미만
-#   경고: WARNING_LEVEL 이상 DANGER_LEVEL 미만
-#   위험: DANGER_LEVEL 이상
-# 임시 기준입니다. 실제 카메라가 정해지면 항목과 기준을 다시 정하세요.
-WARNING_LEVEL = 40
-DANGER_LEVEL = 70
+# 상태를 나누는 온도 기준 (섭씨). B(카메라)가 이 기준으로 상태를 정해서 보냅니다.
+#   정상: WARNING_TEMP 미만
+#   경고: WARNING_TEMP 이상 DANGER_TEMP 미만
+#   위험: DANGER_TEMP 이상
+WARNING_TEMP = 60
+DANGER_TEMP = 100
 
-# 판단 결과를 CSV로 저장할 폴더 이름 (실행하는 위치와 상관없이 이 폴더 아래에 만들어짐)
-LOG_DIR_NAME = "logs"
+# 받은 상태(A가 LED를 켤 때 사용): {상태: LED 색}
+STATE_TO_COLOR = {
+    "normal": "green",
+    "warning": "yellow",
+    "danger": "red",
+}

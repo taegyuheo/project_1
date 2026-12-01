@@ -3,10 +3,13 @@
 # 멈추려면 Ctrl+C를 누르세요.
 #
 # 보내는 데이터(JSON) 예:
-#   {"time": "2026-12-01 14:30:05", "person_count": 2, "motion_level": 35}
+#   {"time": "2026-12-01 14:30:05", "state": "warning", "temperature": 72.5}
 #
-# 정상, 경고, 위험 구간이 골고루 나오도록 motion_level을 무작위로 만듭니다.
-# 실제 카메라가 준비되면 make_fake_data() 부분만 카메라 분석 결과로 바꾸면 됩니다.
+# state는 온도로 정합니다 (기준은 config.py의 WARNING_TEMP, DANGER_TEMP).
+#   normal(정상) / warning(경고) / danger(위험)
+#
+# 정상, 경고, 위험 구간이 골고루 나오도록 온도를 무작위로 만듭니다.
+# 실제 카메라가 준비되면 read_temperature() 부분만 실제 온도 값으로 바꾸면 됩니다.
 #
 # 필요한 라이브러리: pip install paho-mqtt
 
@@ -20,21 +23,34 @@ import paho.mqtt.client as mqtt
 import config as cfg
 
 
-def make_fake_data():
-    """가짜 카메라 데이터를 하나 만든다."""
+def read_temperature():
+    """가짜 온도를 하나 만든다. (실제 카메라에서는 여기를 바꿈)"""
     # 대략 정상 60%, 경고 25%, 위험 15% 비율로 나오게 함
     pick = random.random()
     if pick < 0.60:
-        motion = random.randint(0, cfg.WARNING_LEVEL - 1)
+        temp = random.uniform(20, cfg.WARNING_TEMP - 0.1)
     elif pick < 0.85:
-        motion = random.randint(cfg.WARNING_LEVEL, cfg.DANGER_LEVEL - 1)
+        temp = random.uniform(cfg.WARNING_TEMP, cfg.DANGER_TEMP - 0.1)
     else:
-        motion = random.randint(cfg.DANGER_LEVEL, 100)
+        temp = random.uniform(cfg.DANGER_TEMP, cfg.DANGER_TEMP + 50)
+    return round(temp, 1)
 
+
+def temperature_to_state(temp):
+    """온도로 상태를 정한다. 'normal' / 'warning' / 'danger' 중 하나."""
+    if temp >= cfg.DANGER_TEMP:
+        return "danger"
+    if temp >= cfg.WARNING_TEMP:
+        return "warning"
+    return "normal"
+
+
+def make_data():
+    temp = read_temperature()
     return {
         "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "person_count": random.randint(0, 5),
-        "motion_level": motion,
+        "state": temperature_to_state(temp),
+        "temperature": temp,
     }
 
 
@@ -62,7 +78,7 @@ client.loop_start()
 count = 0
 try:
     while True:
-        data = make_fake_data()
+        data = make_data()
         info = client.publish(cfg.TOPIC_CAMERA, json.dumps(data), qos=1)
         count += 1
         print("[보냄 {}] {}  (전송 {})".format(count, data, "성공" if info.rc == 0 else "실패 rc=" + str(info.rc)))

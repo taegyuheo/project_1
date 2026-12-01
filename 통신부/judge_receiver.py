@@ -1,34 +1,32 @@
-# A(브로커 라즈베리파이)에서 실행: B(카메라)가 보낸 데이터를 받아 정상/경고/위험을 판단합니다.
-# 실행: python3 judge_receiver.py
+# A(브로커 라즈베리파이)에서 실행: B(카메라)가 보낸 상태를 받아 LED(신호등)를 켭니다.
+# 실행: python3 judge_receiver.py   (통신부 폴더 안에서)
 # 멈추려면 Ctrl+C를 누르세요.
 #
-# 판단 기준은 config.py의 WARNING_LEVEL, DANGER_LEVEL을 따릅니다.
-# 판단 결과는 화면에 출력하고, 통신부/logs/camera_날짜_시각.csv 에도 저장합니다.
+# 받는 데이터(JSON) 예:
+#   {"time": "2026-12-01 14:30:05", "state": "warning", "temperature": 72.5}
+#
+# 상태에 따라 LED가 켜집니다 (config.py의 STATE_TO_COLOR).
+#   normal(정상) → 초록 / warning(경고) → 노랑 / danger(위험) → 빨강
+# LED 핀 번호는 프로젝트 폴더의 devices_config.py를 따릅니다.
+#
+# 받은 내용은 화면에 출력합니다.
 #
 # 필요한 라이브러리: pip install paho-mqtt
 
-import csv
 import json
 import os
-from datetime import datetime
+import sys
 
 import paho.mqtt.client as mqtt
 
-import config as cfg
+# 통신부 폴더 안에서 실행해도 상위 폴더(프로젝트 폴더)의 devices를 가져올 수 있게 함
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-LOG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), cfg.LOG_DIR_NAME)
-HEADER = ["받은시각", "보낸시각", "사람수", "움직임", "판단"]
+import config as cfg
+import devices_config as dev_cfg
+from devices import TrafficLight
 
 LABELS = {"normal": "정상", "warning": "경고", "danger": "위험"}
-
-
-def judge(motion_level):
-    """motion_level 값으로 상태를 판단한다. 'normal' / 'warning' / 'danger' 중 하나."""
-    if motion_level >= cfg.DANGER_LEVEL:
-        return "danger"
-    if motion_level >= cfg.WARNING_LEVEL:
-        return "warning"
-    return "normal"
 
 
 def make_client():
@@ -39,14 +37,7 @@ def make_client():
         return mqtt.Client()
 
 
-os.makedirs(LOG_DIR, exist_ok=True)
-file_path = os.path.join(LOG_DIR, "camera_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".csv")
-
-# utf-8-sig: 엑셀에서 한글이 깨지지 않게 하는 인코딩
-log_file = open(file_path, "w", newline="", encoding="utf-8-sig")
-writer = csv.writer(log_file)
-writer.writerow(HEADER)
-log_file.flush()
+light = TrafficLight(dev_cfg.RED_PIN, dev_cfg.YELLOW_PIN, dev_cfg.GREEN_PIN)
 
 count = 0
 
@@ -70,35 +61,38 @@ def on_message(client, userdata, msg):
 
     try:
         data = json.loads(msg.payload.decode("utf-8"))
-        motion = float(data["motion_level"])
-    except (ValueError, KeyError, TypeError) as e:
-        # 형식이 틀린 메시지는 판단하지 않고 건너뜀
+        state = data["state"]
+        temperature = data.get("temperature", "")
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        # 형식이 틀린 메시지는 건너뜀 (LED는 그대로)
         print("[무시] 형식이 맞지 않는 메시지: " + str(msg.payload[:100]) + " (" + str(e) + ")")
         return
 
-    state = judge(motion)
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    color = cfg.STATE_TO_COLOR.get(state)
+    if color is None:
+        # 모르는 상태 값이면 LED를 바꾸지 않음
+        print("[무시] 알 수 없는 상태: " + str(state))
+        return
 
-    writer.writerow([now, data.get("time", ""), data.get("person_count", ""), motion, state])
-    log_file.flush()  # 전원이 갑자기 꺼져도 지금까지 값이 남도록 바로 저장
+    light.on(color)
+
     count += 1
 
-    print("[{}] 움직임 {:g}  사람 {}명  (보낸 시각 {})".format(
-        LABELS[state], motion, data.get("person_count", "?"), data.get("time", "?")))
+    print("[{}] 온도 {}도  LED {}  (보낸 시각 {})".format(
+        LABELS[state], temperature, color, data.get("time", "?")))
 
 
 client = make_client()
 client.on_connect = on_connect
 client.on_message = on_message
 
-print("저장 파일: " + file_path)
 print("브로커 " + cfg.BROKER_HOST + ":" + str(cfg.BROKER_PORT) + " 에 접속합니다...")
 try:
     client.connect(cfg.BROKER_HOST, cfg.BROKER_PORT, keepalive=60)
 except OSError as e:
     print("접속 실패: " + str(e))
     print("config.py의 BROKER_HOST가 맞는지, mosquitto가 실행 중인지 확인하세요.")
-    log_file.close()
+    light.close()
     raise SystemExit(1)
 
 try:
@@ -109,6 +103,5 @@ except KeyboardInterrupt:
 
 finally:
     client.disconnect()
-    log_file.close()
-    print("총 " + str(count) + "건을 판단했습니다.")
-    print("저장 파일: " + file_path)
+    light.close()  # LED를 끄고 핀을 반납
+    print("총 " + str(count) + "건을 받았습니다.")
