@@ -1,13 +1,12 @@
-# 가스 센서(MQ-2): 읽은 값으로 상태(정상 / 주의 / 위험)를 판정
+# 가스 센서(MQ-2): 읽은 값으로 상태(정상 / 위험)를 판정
 
 # ============================================================
 # [참고] 이 파일의 동작 방식
 # ============================================================
 #
-# 상태 이름 (문자열 5가지)
+# 상태 이름 (문자열 4가지)
 #   "warming_up"  예열 중이라 아직 판정하지 않음 (정상이 아님!)
 #   "normal"      정상
-#   "caution"     주의
 #   "danger"      위험
 #   "error"       센서 읽기에 연속으로 실패함
 #
@@ -19,8 +18,6 @@
 # 판정 규칙 (기준선 근처에서 상태가 깜빡이지 않게 올라갈 때와 내려올 때 기준이 다름)
 #   평균 >= danger_on                         -> 위험
 #   이전이 위험이고 평균 > danger_off         -> 위험 유지
-#   평균 >= caution_on                        -> 주의
-#   이전이 주의/위험이고 평균 > caution_off   -> 주의 유지
 #   그 외                                     -> 정상
 #
 # 읽기 실패
@@ -32,7 +29,7 @@
 import time
 
 # 기준값표에 꼭 있어야 하는 이름
-THRESHOLD_KEYS = ("caution_on", "caution_off", "danger_on", "danger_off")
+THRESHOLD_KEYS = ("danger_on", "danger_off")
 
 
 class GasSensor:
@@ -53,14 +50,9 @@ class GasSensor:
             if key not in thresholds:
                 raise ValueError("기준값이 빠져 있습니다: " + key)
 
-        # 기준값 순서 검사: 풀리는 기준은 들어가는 기준보다 낮아야 하고,
-        # 주의 기준은 위험 기준보다 낮아야 함
-        if thresholds["caution_off"] >= thresholds["caution_on"]:
-            raise ValueError("caution_off는 caution_on보다 작아야 합니다.")
+        # 기준값 순서 검사: 풀리는 기준은 들어가는 기준보다 낮아야 함
         if thresholds["danger_off"] >= thresholds["danger_on"]:
             raise ValueError("danger_off는 danger_on보다 작아야 합니다.")
-        if thresholds["caution_on"] >= thresholds["danger_on"]:
-            raise ValueError("caution_on은 danger_on보다 작아야 합니다.")
 
         if average_count < 1:
             raise ValueError("average_count는 1 이상이어야 합니다.")
@@ -83,7 +75,7 @@ class GasSensor:
         self.values = []            # 최근에 읽은 값들 (평균 낼 때 사용)
         self.average = None         # 최근 평균 (아직 못 읽었으면 None)
         self.failures = 0           # 연속으로 읽기에 실패한 횟수
-        self.level = "normal"       # 정상/주의/위험 중 마지막 판정 (내려올 때 기준 확인용)
+        self.level = "normal"       # 정상/위험 중 마지막 판정 (내려올 때 기준 확인용)
         self.state = "warming_up"   # 지금 알려 줄 상태
 
     def update(self):
@@ -124,7 +116,7 @@ class GasSensor:
         return self.state
 
     def judge(self, average):
-        """평균값으로 정상/주의/위험을 정합니다. 이전 판정(self.level)도 함께 봅니다."""
+        """평균값으로 정상/위험을 정합니다. 이전 판정(self.level)도 함께 봅니다."""
         t = self.thresholds
 
         # 평균이 danger_on 보다 큼-> danger
@@ -133,12 +125,6 @@ class GasSensor:
         # 이전이 danger이고 평균이 danger_off 보다 큼 -> danger 유지
         if self.level == "danger" and average > t["danger_off"]:
             return "danger"
-        # 평균이 caution_on 보다 큼 -> caution
-        if average >= t["caution_on"]:
-            return "caution"
-        # 이전이 danger, caution이고 평균이 caution_off 보다 큼 -> caution 유지
-        if self.level in ("caution", "danger") and average > t["caution_off"]:
-            return "caution"
         # 그 외 -> normal
         return "normal"
 
@@ -151,7 +137,7 @@ class GasSensor:
 
     def status(self):
         """상태와 최근 평균을 알려 줍니다.
-        예: {"device": "gas_sensor", "state": "caution", "value": 72.3}"""
+        예: {"device": "gas_sensor", "state": "danger", "value": 72.3}"""
         if self.average is None:
             value = None
         else:
@@ -169,8 +155,7 @@ import time
 adc = PCF8591()
 gas = GasSensor(
     adc, channel=0,
-    thresholds={"caution_on": 80, "caution_off": 70,
-                "danger_on": 150, "danger_off": 130},
+    thresholds={"danger_on": 150, "danger_off": 130},
 )
 
 while True:

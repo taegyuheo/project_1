@@ -1,4 +1,4 @@
-# 센서 라즈베리파이에서 가스 센서의 값과 상태(정상/주의/위험)를 눈으로 확인하는 스크립트
+# 센서 라즈베리파이에서 가스 센서의 값과 상태(정상/위험)를 눈으로 확인하는 스크립트
 # 실행: python3 tests/gas_test.py
 # 멈추려면 Ctrl+C를 누르세요.
 #
@@ -18,7 +18,6 @@ from sensor import GasSensor, PCF8591, sensor_config as cfg, value_to_voltage
 STATE_NAMES = {
     "warming_up": "예열 중",
     "normal": "정상",
-    "caution": "주의",
     "danger": "위험",
     "error": "오류",
 }
