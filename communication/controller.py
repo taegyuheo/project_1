@@ -3,7 +3,7 @@
 #
 # 사용 방법
 #   controller = Controller(light, buzzer, fan, pump)
-#   result = controller.update(camera_state, camera_age, gas_state)   0.5초마다 같은 식으로 부르면 됨
+#   result = controller.update(camera_state, camera_age, gas_state, gas_age)   0.5초마다 같은 식으로 부르면 됨
 #   controller.close()
 #
 # 규칙 요약 (자세한 설명은 communication_config.py)
@@ -12,6 +12,7 @@
 #   - 환풍기: 가스 단계가 위험이면 켬
 #   - 워터펌프: 카메라가 '위험'을 PUMP_DANGER_SECONDS 이상 계속 보내면 켬
 #   - 카메라 메시지가 CAMERA_TIMEOUT_SECONDS 이상 없으면 카메라 단계를 '위험'으로 봄 (펌프는 켜지 않음)
+#   - 가스 메시지가 GAS_TIMEOUT_SECONDS 이상 없으면 가스 단계를 '위험'으로 봄
 
 import time
 
@@ -54,17 +55,30 @@ class Controller:
             return "normal", False
         return camera_state, True
 
-    def update(self, camera_state, camera_age, gas_state):
+    def gas_level(self, gas_state, gas_age):
+        """가스 단계를 돌려준다.
+
+        - 메시지가 너무 오래 안 오면: "danger"  (gas_sender가 꺼졌거나 연결이 끊긴 경우)
+        - 아직 한 번도 못 받았어도 시간 안이면: "normal"  시작 직후 잠깐
+        - 그 외: 받은 상태를 표(GAS_TO_LEVEL)로 바꿈. 표에 없는 상태는 안전하게 "danger"
+        """
+        if gas_age > cfg.GAS_TIMEOUT_SECONDS:
+            return "danger"
+        if gas_state is None:
+            return "normal"
+        return cfg.GAS_TO_LEVEL.get(gas_state, "danger")
+
+    def update(self, camera_state, camera_age, gas_state, gas_age):
         """상태를 받아 장치를 제어하고, 지금 상태를 딕셔너리로 돌려준다.
 
         camera_state: "normal"/"danger" 또는 None(아직 못 받음)
         camera_age:   카메라 메시지를 마지막으로 받은 뒤 지난 초
-        gas_state:    GasSensor의 상태 문자열 ("normal", "caution", "danger", "warming_up", "error")
+        gas_state:    가스 센서 메시지의 상태 "normal"/"danger" 또는 None(아직 못 받음)
+        gas_age:      가스 메시지를 마지막으로 받은 뒤 지난 초
         """
         cam_level, cam_fresh = self.camera_level(camera_state, camera_age)
 
-        # 모르는 가스 상태가 오면 안전하게 위험으로 봄
-        gas_level = cfg.GAS_TO_LEVEL.get(gas_state, "danger")
+        gas_level = self.gas_level(gas_state, gas_age)
 
         level = higher(cam_level, gas_level)
 
