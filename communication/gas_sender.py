@@ -3,11 +3,13 @@
 # 멈추려면 Ctrl+C를 누르세요.
 #
 # 보내는 데이터(JSON) 예:
-#   {"time": "2026-12-02 14:30:05", "state": "normal", "gas": 32.7}
+#   {"time": "2026-12-02 14:30:05", "state": "normal", "gas": 32.7, "sensor_state": "warming_up"}
 #
 # state는 센서 상태를 communication_config.py의 GAS_TO_LEVEL 표로 바꾼 값입니다.
 #   normal(정상) / danger(위험)    예열 중(warming_up)은 정상, 센서 오류(error)는 위험
 # gas는 센서가 읽은 최근 평균값(0~255)입니다. 센서 오류로 값을 못 읽었으면 null(None)입니다.
+# sensor_state는 센서의 원래 상태입니다. warming_up(예열 중) / normal / danger / error
+#   state는 위험 단계만 알려 주므로, 예열 중인지 여부는 sensor_state로 알 수 있습니다.
 #
 # main.py는 이 메시지를 받아서 장치를 제어하고, 나중에 모니터링도 같은 메시지를 가져갑니다.
 # (이 프로그램을 안 켜 두면 main.py가 GAS_TIMEOUT_SECONDS 뒤에 가스를 위험으로 봅니다.)
@@ -60,6 +62,7 @@ class GasSender:
             # 표에 없는 상태는 안전하게 위험으로 보냄
             "state": cfg.GAS_TO_LEVEL.get(sensor_state, "danger"),
             "gas": value,
+            "sensor_state": sensor_state,
         }
 
     def connect(self):
@@ -75,6 +78,9 @@ class GasSender:
         self.count += 1
         print("[보냄 {}] {}  (전송 {})".format(
             self.count, data, "성공" if info.rc == 0 else "실패 rc=" + str(info.rc)))
+        # 예열 중이면 언제 끝나는지 알 수 있게 남은 시간을 알려 줌
+        if data["sensor_state"] == "warming_up":
+            print("        예열 중: 남은 시간 {:.0f}초".format(self.gas_sensor.warmup_remaining()))
 
     def run(self):
         """Ctrl+C를 누를 때까지 interval마다 계속 보낸다."""

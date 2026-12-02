@@ -22,11 +22,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "com
 
 from devices import devices_config as dev_cfg
 from sensor import sensor_config as sensor_cfg
+import communication_config as comm_cfg
 from camera_receiver import CameraReceiver, GasReceiver
 from controller import Controller
 from devices import Buzzer, Fan, Led, WaterPump
 
 LABELS = {"normal": "정상", "danger": "위험"}
+
+# 가스 센서의 원래 상태 이름 (예열 중인지 보여 주려고 따로 둠)
+SENSOR_LABELS = {"warming_up": "예열 중", "normal": "정상", "danger": "위험", "error": "오류"}
 
 
 def build_controller():
@@ -61,15 +65,21 @@ def main():
         while True:
             camera_state, temperature, camera_age = camera_receiver.latest()
             gas_state, gas_value, gas_age = gas_receiver.latest()
+            sensor_state = gas_receiver.latest_extra()
 
             result = controller.update(camera_state, camera_age, gas_state, gas_age)
 
             temp_text = "-" if temperature is None else str(temperature)
             gas_text = "-" if gas_value is None else str(gas_value)
+            # 가스 메시지가 제때 오고 있을 때만 센서의 원래 상태(예열 중 등)를 보여 줌
+            if sensor_state in SENSOR_LABELS and gas_age <= comm_cfg.GAS_TIMEOUT_SECONDS:
+                gas_label = SENSOR_LABELS[sensor_state]
+            else:
+                gas_label = LABELS[result["gas"]]
             line = "[최종 {}] 카메라 {}({}도)  가스 {}({})  환풍기 {}  펌프 {}".format(
                 LABELS[result["level"]],
                 LABELS[result["camera"]], temp_text,
-                LABELS[result["gas"]], gas_text,
+                gas_label, gas_text,
                 "ON" if result["fan"] else "OFF",
                 "ON" if result["pump"] else "OFF",
             )

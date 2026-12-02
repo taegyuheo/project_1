@@ -4,12 +4,13 @@
 #
 # 받는 데이터(JSON) 예:
 #   카메라: {"time": "2026-12-02 14:30:05", "state": "danger", "temperature": 105}
-#   가스:   {"time": "2026-12-02 14:30:05", "state": "normal", "gas": 32.7}
+#   가스:   {"time": "2026-12-02 14:30:05", "state": "normal", "gas": 32.7, "sensor_state": "warming_up"}
 #
 # 사용 방법 (카메라와 가스 모두 똑같음)
 #   receiver = CameraReceiver()      가스는 GasReceiver()
 #   receiver.start()                 브로커에 접속하고 백그라운드에서 받기 시작
 #   state, value, age = receiver.latest()   value는 카메라면 온도, 가스면 가스 값
+#   receiver.latest_extra()                 가스면 센서의 원래 상태(예열 중이면 "warming_up"), 카메라면 None
 #   receiver.stop()
 #
 # 필요한 라이브러리: pip install paho-mqtt
@@ -33,32 +34,36 @@ def make_client():
         return mqtt.Client()
 
 
-def parse_message(payload, value_key="temperature"):
-    """받은 바이트를 (상태, 값)으로 바꾼다. 형식이 틀리면 ValueError를 낸다.
+def parse_message(payload, value_key="temperature", extra_key=None):
+    """받은 바이트를 (상태, 값, 추가 정보)로 바꾼다. 형식이 틀리면 ValueError를 낸다.
 
     value_key: 값이 들어 있는 이름. 카메라는 "temperature", 가스는 "gas"
+    extra_key: 추가 정보가 들어 있는 이름. 없으면 None (가스는 "sensor_state")
+    추가 정보는 없어도 메시지를 버리지 않고 None으로 둡니다. 판단은 state로만 하기 때문입니다.
     """
     try:
         # json -> dict로 변환
         data = json.loads(payload.decode("utf-8"))
         state = data["state"]
         value = data.get(value_key)
+        extra = data.get(extra_key) if extra_key else None
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise ValueError("형식이 맞지 않는 메시지: " + repr(payload[:100])) from e
 
     if state not in VALID_STATES:
         raise ValueError("알 수 없는 상태: " + repr(state))
-    return state, value
+    return state, value, extra
 
 
 class StateReceiver:
     """토픽 하나에서 가장 최근 상태를 보관하는 클래스. CameraReceiver, GasReceiver가 이걸 물려받음."""
 
-    def __init__(self, topic, value_key, host=None, port=None, clock=None):
+    def __init__(self, topic, value_key, extra_key=None, host=None, port=None, clock=None):
         self.host = cfg.BROKER_HOST if host is None else host
         self.port = cfg.BROKER_PORT if port is None else port
         self.topic = topic
         self.value_key = value_key
+        self.extra_key = extra_key
         # clock: 현재 시간을 주는 함수 (평소에는 실제 시간, 테스트에서는 가짜 시계)
         self.clock = monotonic if clock is None else clock
 
@@ -66,6 +71,7 @@ class StateReceiver:
         self._lock = threading.Lock()       # MQTT 스레드와 메인 스레드가 동시에 접근하므로
         self._state = None                  # 마지막으로 받은 상태 (아직 없으면 None)
         self._value = None                  # 마지막으로 받은 값 (카메라는 온도, 가스는 가스 값)
+        self._extra = None                  # 마지막으로 받은 추가 정보 (가스는 센서의 원래 상태)
         self._received_at = self.clock()    # 마지막으로 받은 시각 (받기 전에는 시작 시각)
 
         self.client = make_client()
@@ -94,10 +100,15 @@ class StateReceiver:
         with self._lock:
             return self._state, self._value, self.clock() - self._received_at
 
+    def latest_extra(self):
+        """마지막으로 받은 추가 정보를 돌려준다. (가스는 센서의 원래 상태, 없으면 None)"""
+        with self._lock:
+            return self._extra
+
     def handle_payload(self, payload):
         """받은 메시지 하나를 처리한다. 형식이 틀리면 무시하고 False를 돌려준다."""
         try:
-            state, value = parse_message(payload, self.value_key)
+            state, value, extra = parse_message(payload, self.value_key, self.extra_key)
         except ValueError as e:
             print("[무시] " + str(e))
             return False
@@ -105,6 +116,7 @@ class StateReceiver:
         with self._lock:
             self._state = state
             self._value = value
+            self._extra = extra
             self._received_at = self.clock()
             self.count += 1
         return True
@@ -141,4 +153,4 @@ class GasReceiver(StateReceiver):
 
     def __init__(self, host=None, port=None, topic=None, clock=None):
         topic = cfg.TOPIC_GAS if topic is None else topic
-        super().__init__(topic, "gas", host=host, port=port, clock=clock)
+        super().__init__(topic, "gas", extra_key="sensor_state", host=host, port=port, clock=clock)
