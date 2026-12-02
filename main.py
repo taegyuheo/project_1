@@ -16,14 +16,14 @@ import os
 import sys
 from time import sleep
 
-# communication 폴더 안의 파일(camera_receiver, controller, communication_config)을 바로 가져올 수 있게 함
+# communication 폴더 안의 파일(receiver, controller, communication_config)을 바로 가져올 수 있게 함
 # (그 파일들이 서로 `import communication_config`처럼 짧은 이름으로 가져오기 때문)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "communication"))
 
 from devices import devices_config as dev_cfg
 from sensor import sensor_config as sensor_cfg
 import communication_config as comm_cfg
-from camera_receiver import CameraReceiver, GasReceiver
+from receiver import CameraReceiver, GasReceiver
 from controller import Controller
 from devices import Buzzer, Fan, Led, WaterPump
 

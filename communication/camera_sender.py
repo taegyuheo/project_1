@@ -15,16 +15,16 @@
 #
 # 필요한 라이브러리: pip install paho-mqtt
 
-import json
-from datetime import datetime
-from time import sleep
+import json                         # json 문자열 반한
+from datetime import datetime       # 시각
+from time import sleep              # 대기
 
-import paho.mqtt.client as mqtt
+import paho.mqtt.client as mqtt     # MQTT
 
-import communication_config as cfg
-
+import communication_config as cfg  # 설정 불러오기
 
 def make_client():
+    # MQTT 클라이언트를 만들어 돌려주기
     # paho-mqtt 2.x와 1.x 모두에서 동작하게 함
     try:
         return mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)

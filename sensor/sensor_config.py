@@ -14,7 +14,7 @@ READ_INTERVAL = 0.5
 AVERAGE_COUNT = 3
 
 # 센서를 켠 직후 몇 초 동안은 판정하지 않을지 (예열 시간)
-WARMUP_SECONDS = 180
+WARMUP_SECONDS = 120
 
 # 읽기에 연속으로 몇 번 실패하면 "error"로 볼지
 MAX_READ_FAILURES = 3
@@ -26,6 +26,6 @@ MAX_READ_FAILURES = 3
 # 기준선 근처에서 값이 흔들려도 상태가 계속 바뀌지 않게 하기 위해서입니다.
 #   위험: danger_on 이상이면 들어가고, danger_off 이하가 되어야 풀림
 GAS_THRESHOLDS = {
-    "danger_on": 110,
-    "danger_off": 80,
+    "danger_on": 100,
+    "danger_off": 90,
 }
