@@ -26,6 +26,6 @@ MAX_READ_FAILURES = 3
 # 기준선 근처에서 값이 흔들려도 상태가 계속 바뀌지 않게 하기 위해서입니다.
 #   위험: danger_on 이상이면 들어가고, danger_off 이하가 되어야 풀림
 GAS_THRESHOLDS = {
-    "danger_on": 180,
-    "danger_off": 110,
+    "danger_on": 110,
+    "danger_off": 80,
 }
