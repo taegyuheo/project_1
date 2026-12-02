@@ -1,4 +1,4 @@
-# 빨강, 노랑, 초록 LED 3개로 된 신호등
+# 빨강, 초록 LED 2개
 
 # ============================================================
 # [참고] gpiozero TrafficLights 사용법 정리
@@ -6,16 +6,14 @@
 # ============================================================
 #
 # 만드는 방법
-#   TrafficLights(red=17, amber=27, green=22, pin_factory=None)
+#   TrafficLights(red=17, green=22, pin_factory=None)
 #   - red, green: 필수
-#   - amber: 노랑 LED 핀. yellow라고 써도 되지만 amber와 같이 쓸 수는 없음
 #   - pwm=True로 만들면 밝기 조절, pulse() 사용 가능 (기본값 False)
 #   - active_high 옵션은 없음 (핀이 HIGH일 때 켜지는 배선만 지원)
 #
 # 이 파일에서 쓰는 것
 #   lights.off()          모든 LED 끄기 (깜빡이는 중이면 멈춤)
 #   lights.red            빨강 LED 객체 → lights.red.on() / lights.red.off()
-#   lights.amber          노랑 LED 객체 (amber로 만들었을 때만 이 이름이 생김)
 #   lights.green          초록 LED 객체
 #   lights.close()        핀 반납
 #
@@ -33,23 +31,21 @@ from gpiozero import TrafficLights
 
 from devices.base import Device
 
-# 사용할 수 있는 색상 목록. 이 세 가지 외의 값은 받지 않습니다.
-COLORS = ["red", "yellow", "green"]
+# 사용할 수 있는 색상 목록. 이 두 가지 외의 값은 받지 않습니다.
+COLORS = ["red", "green"]
 
 
-class TrafficLight(Device):
-    """신호등 LED. 한 번에 하나의 색만 켜집니다."""
+class Led(Device):
+    """빨강·초록 LED. 한 번에 하나의 색만 켜집니다."""
 
-    def __init__(self, red_pin, yellow_pin, green_pin, pin_factory=None):
+    def __init__(self, red_pin, green_pin, pin_factory=None):
         # 부모 클래스(Device)의 준비 작업을 먼저 실행 (self.closed = False)
         super().__init__()
 
         # gpiozero의 TrafficLights를 안에 넣어 두고 사용합니다.
-        # (gpiozero는 노랑을 amber라는 이름으로 부릅니다.)
         # pin_factory는 테스트할 때만 쓰고, 평소에는 None(생략)입니다.
         self.lights = TrafficLights(
             red=red_pin,
-            amber=yellow_pin,
             green=green_pin,
             pin_factory=pin_factory,
         )
@@ -73,8 +69,6 @@ class TrafficLight(Device):
         self.lights.off()
         if color == "red":
             self.lights.red.on()
-        elif color == "yellow":
-            self.lights.amber.on()
         elif color == "green":
             self.lights.green.on()
 
@@ -87,8 +81,8 @@ class TrafficLight(Device):
         self.color = None
 
     def status(self):
-        """현재 켜진 색을 알려 줍니다. 예: {"device": "traffic_light", "color": "red"}"""
-        return {"device": "traffic_light", "color": self.color}
+        """현재 켜진 색을 알려 줍니다. 예: {"device": "led", "color": "red"}"""
+        return {"device": "led", "color": self.color}
 
     def release(self):
         """gpiozero 핀을 반납합니다. (close()가 대신 불러 줍니다)"""

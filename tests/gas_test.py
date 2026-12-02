@@ -1,14 +1,18 @@
 # 센서 라즈베리파이에서 가스 센서의 값과 상태(정상/주의/위험)를 눈으로 확인하는 스크립트
-# 실행: python3 sensor_check.py
+# 실행: python3 tests/gas_test.py
 # 멈추려면 Ctrl+C를 누르세요.
 #
 # 공기 중일 때, 손소독제나 가스를 가까이 댔을 때 상태가 어떻게 바뀌는지 봅니다.
-# 기준값이나 간격은 sensor_config.py에서 바꿀 수 있습니다.
+# 기준값이나 간격은 sensor/sensor_config.py에서 바꿀 수 있습니다.
 
+import os
+import sys
 from time import sleep
 
-import sensor_config as cfg
-from sensor import GasSensor, PCF8591, value_to_voltage
+# tests 폴더 안에서 실행해도 상위 폴더(프로젝트 폴더)의 sensor를 가져올 수 있게 함
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from sensor import GasSensor, PCF8591, sensor_config as cfg, value_to_voltage
 
 # 화면에 보여 줄 상태 이름
 STATE_NAMES = {
