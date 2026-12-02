@@ -1,33 +1,32 @@
 # 빨강, 초록 LED 2개
 
 # ============================================================
-# [참고] gpiozero TrafficLights 사용법 정리
-# 공식 문서: https://gpiozero.readthedocs.io/en/stable/api_boards.html
+# [참고] gpiozero LED 사용법 정리
+# 공식 문서: https://gpiozero.readthedocs.io/en/stable/api_output.html
 # ============================================================
 #
 # 만드는 방법
-#   TrafficLights(red=17, green=22, pin_factory=None)
-#   - red, green: 필수
-#   - pwm=True로 만들면 밝기 조절, pulse() 사용 가능 (기본값 False)
-#   - active_high 옵션은 없음 (핀이 HIGH일 때 켜지는 배선만 지원)
+#   LED(17, active_high=True, initial_value=False, pin_factory=None)
+#   - 첫 번째 값: LED 핀 번호 (필수)
+#   - active_high: True면 핀이 HIGH일 때 켜짐 (기본값 True)
+#   - initial_value: False면 꺼진 상태로 시작 (기본값 False)
 #
 # 이 파일에서 쓰는 것
-#   lights.off()          모든 LED 끄기 (깜빡이는 중이면 멈춤)
-#   lights.red            빨강 LED 객체 → lights.red.on() / lights.red.off()
-#   lights.green          초록 LED 객체
-#   lights.close()        핀 반납
+#   led.on()              켜기
+#   led.off()             끄기 (깜빡이는 중이면 멈춤)
+#   led.close()           핀 반납
 #
 # 이 파일에서 안 쓰지만 있는 것
-#   lights.on()           모든 LED 켜기
-#   lights.toggle()       켜짐/꺼짐 뒤집기
-#   lights.blink(on_time=1, off_time=1, n=None, background=True)
+#   led.toggle()          켜짐/꺼짐 뒤집기
+#   led.blink(on_time=1, off_time=1, n=None, background=True)
 #                         켜짐/꺼짐 반복 (n=None이면 계속, 시간 단위는 초)
-#   lights.pulse()        서서히 밝아졌다 어두워지기 (pwm=True일 때만)
+#   led.is_lit            켜져 있으면 True
 #
-# 각 색 LED 객체(lights.red 등)도 on(), off(), toggle(), blink(), is_lit 을 가짐
+# 참고: TrafficLights는 빨강·노랑·초록 세 핀을 모두 요구해서
+#       (노랑 없이는 만들 수 없음) LED 두 개를 따로 만들어 씁니다.
 # ============================================================
 
-from gpiozero import TrafficLights
+from gpiozero import LED
 
 from devices.base import Device
 
@@ -42,13 +41,10 @@ class Led(Device):
         # 부모 클래스(Device)의 준비 작업을 먼저 실행 (self.closed = False)
         super().__init__()
 
-        # gpiozero의 TrafficLights를 안에 넣어 두고 사용합니다.
+        # gpiozero의 LED를 색마다 하나씩 안에 넣어 두고 사용합니다.
         # pin_factory는 테스트할 때만 쓰고, 평소에는 None(생략)입니다.
-        self.lights = TrafficLights(
-            red=red_pin,
-            green=green_pin,
-            pin_factory=pin_factory,
-        )
+        self.red = LED(red_pin, pin_factory=pin_factory)
+        self.green = LED(green_pin, pin_factory=pin_factory)
 
         # 지금 켜져 있는 색. 처음에는 아무것도 안 켜져 있으니 None
         self.color = None
@@ -66,18 +62,20 @@ class Led(Device):
             return
 
         # 먼저 전부 끄고, 원하는 색 하나만 켜기
-        self.lights.off()
+        self.red.off()
+        self.green.off()
         if color == "red":
-            self.lights.red.on()
+            self.red.on()
         elif color == "green":
-            self.lights.green.on()
+            self.green.on()
 
         self.color = color
 
     def off(self):
         """모든 LED를 끕니다."""
         self.check_open()
-        self.lights.off()
+        self.red.off()
+        self.green.off()
         self.color = None
 
     def status(self):
@@ -86,4 +84,5 @@ class Led(Device):
 
     def release(self):
         """gpiozero 핀을 반납합니다. (close()가 대신 불러 줍니다)"""
-        self.lights.close()
+        self.red.close()
+        self.green.close()
