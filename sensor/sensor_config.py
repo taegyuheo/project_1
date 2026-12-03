@@ -1,31 +1,40 @@
-# 센서 설정값 모음. 기준값이나 간격을 바꿀 때는 이 파일만 고치면 됩니다.
-# (센서 라즈베리파이에서 쓰는 설정입니다. 출력 장치용 설정은 devices/devices_config.py에 있습니다.)
+# 가스 센서(MQ-2) 연결 설정: 어느 I2C 버스의 어느 입력(IN) 채널에 연결했는지
+# 연결을 바꿨을 때는 이 파일만 고치면 됩니다.
 
-# 가스 센서(MQ-2)를 연결한 PCF8591 채널 (IN0이면 0)
+# PCF8591이 연결된 I2C 버스 번호
+#   1: 기본 I2C (GPIO2 = SDA, GPIO3 = SCL)
+#   3: 추가한 I2C3 (GPIO4 = SDA, GPIO5 = SCL)  ← config.txt에 dtoverlay=i2c3,pins_4_5 가 있어야 함
+# 선을 어느 핀에 꽂았는지에 맞춰 바꾸세요. (확인: i2cdetect -y 버스번호 에서 48이 보이는 번호)
+I2C_BUS = 3
+
+# 가스 센서(MQ-2)를 연결한 PCF8591의 입력 채널 (IN0이면 0, IN1이면 1)
 GAS_CHANNEL = 0
 
-# PCF8591 전원 전압. 3.3V로 연결했으므로 3.3 (전압 표시용)
-VREF = 3.3
 
-# 몇 초마다 센서를 읽을지
-READ_INTERVAL = 0.5
-
-# 최근 몇 개의 값을 평균 낼지 (값이 순간적으로 튀는 것을 줄여 줌)
-AVERAGE_COUNT = 3
-
-# 센서를 켠 직후 몇 초 동안은 판정하지 않을지 (예열 시간)
-WARMUP_SECONDS = 120
-
-# 읽기에 연속으로 몇 번 실패하면 "error"로 볼지
-MAX_READ_FAILURES = 3
-
-# 위험 기준값 (PCF8591 값, 0~255)
-# 평소 값은 약 32~33, 손소독제를 가까이 대면 최대 약 180까지 올라갔음
+# ============================================================
+# [참고] 핀 설정하는 방법 (I2C3 = GPIO4, GPIO5 에 PCF8591을 연결할 때)
+# ============================================================
 #
-# 올라갈 때(on)와 내려올 때(off)의 기준을 다르게 둡니다.
-# 기준선 근처에서 값이 흔들려도 상태가 계속 바뀌지 않게 하기 위해서입니다.
-#   위험: danger_on 이상이면 들어가고, danger_off 이하가 되어야 풀림
-GAS_THRESHOLDS = {
-    "danger_on": 100,
-    "danger_off": 90,
-}
+# 1. 선 연결 (파이 전원을 끄고 작업)
+#      PCF8591 SDA  ->  GPIO4  (물리 7번 핀)
+#      PCF8591 SCL  ->  GPIO5  (물리 29번 핀)
+#      PCF8591 VCC  ->  3.3V   (물리 1번 핀)   ※ 반드시 3.3V (5V 금지)
+#      PCF8591 GND  ->  GND    (물리 6번 핀 등)
+#      MQ-2 AO      ->  분압 저항을 거쳐 PCF8591 IN0   (GAS_CHANNEL = 0 일 때)
+#    SDA와 SCL이 서로 바뀌지 않게 주의
+#
+# 2. I2C3 켜기 (처음 한 번만)
+#      sudo vi /boot/firmware/config.txt        (예전 OS는 /boot/config.txt)
+#      맨 아래에 한 줄 추가:   dtoverlay=i2c3,pins_4_5
+#      저장하고 재부팅:         sudo reboot
+#
+# 3. 켜졌는지 확인
+#      ls /dev/i2c*              /dev/i2c-3 이 보여야 함
+#      pinctrl get 4-5           GPIO4, 5 가 a5 (대체 기능 5번 = I2C3) 로 나와야 함
+#      i2cdetect -y 3            48 이 보여야 함 (PCF8591 주소). 필요하면: sudo apt install i2c-tools
+#
+# 4. 이 파일 설정
+#      I2C_BUS = 3               위 i2cdetect 의 버스 번호와 같게
+#      GAS_CHANNEL = 0           MQ-2 를 꽂은 입력(IN0 이면 0)
+#
+# 연결이 되는지 확인하는 스크립트: python3 gas_test.py

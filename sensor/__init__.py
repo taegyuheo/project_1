@@ -1,9 +1,15 @@
 # 이 파일이 있으면 sensor 폴더를 하나의 묶음(패키지)으로 쓸 수 있습니다.
 # 아래처럼 적어 두면 다른 파일에서 짧게 가져올 수 있어요.
-#   from sensor import PCF8591, GasSensor
+#   from sensor import PCF8591
 #
-# 참고: sensor 폴더는 '센서 라즈베리파이'에서 쓰는 코드입니다.
-#       (출력 장치를 다루는 devices 폴더와는 다른 라즈베리파이에서 실행합니다.)
+# 참고: sensor 폴더는 센서 라즈베리파이(B)에서 쓰는 코드입니다.
+#       값을 읽기만 하고, 위험 여부는 판단하지 않습니다. (판단은 A 파이가 합니다.)
+#
+# 폴더 안의 파일
+#   pcf8591.py        I2C로 PCF8591에서 값(0~255) 읽기
+#   sensor_config.py  I2C 버스 번호, 입력 채널(IN0)
+#   gas_test.py       값과 전압을 화면에 출력해서 확인   실행: python3 gas_test.py
+#
+# 읽은 값을 MQTT로 보내는 코드는 communication 폴더에 있습니다. (communication/gas_sender.py)
 
-from sensor.gas_sensor import GasSensor
 from sensor.pcf8591 import PCF8591, value_to_voltage

@@ -2,14 +2,13 @@
 # 실행: python3 main.py   (프로젝트 폴더에서)
 # 멈추려면 Ctrl+C를 누르세요.
 #
-# 하는 일 (READ_INTERVAL초마다 반복)
-#   1. 브로커에서 받아 둔 가장 최근 카메라 상태와 가스 상태를 가져온다.
-#   2. 두 상태로 LED, 부저, 환풍기, 워터펌프(펌프 1)를 제어한다.
+# 하는 일 (LOOP_INTERVAL초마다 반복)
+#   1. 브로커에서 받아 둔 가장 최근 카메라 상태와 가스 값을 가져온다.
+#   2. 카메라 상태와 가스 값을 판단해서 LED, 부저, 환풍기, 워터펌프(펌프 1)를 제어한다.
 #
-# 가스 센서는 이 프로그램이 읽지 않습니다. 같은 A 파이에서 gas_sender.py를 따로 실행해 두어야 합니다.
-#   (communication 폴더 안에서 python3 gas_sender.py)
+# 가스 센서는 이 프로그램이 읽지 않습니다. 센서 파이(B)에서 communication/gas_sender.py를 실행해 두어야 합니다.
 #
-# 규칙은 communication/communication_config.py, 핀 번호는 devices/devices_config.py를 따릅니다.
+# 규칙과 판단 기준은 communication/communication_config.py, 핀 번호는 devices/devices_config.py를 따릅니다.
 # 필요한 라이브러리: pip install paho-mqtt
 
 import os
@@ -21,7 +20,6 @@ from time import sleep
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "communication"))
 
 from devices import devices_config as dev_cfg
-from sensor import sensor_config as sensor_cfg
 import communication_config as comm_cfg
 from receiver import CameraReceiver, GasReceiver
 from controller import Controller
@@ -29,7 +27,7 @@ from devices import Buzzer, Fan, Led, WaterPump
 
 LABELS = {"normal": "정상", "danger": "위험"}
 
-# 가스 센서의 원래 상태 이름 (예열 중인지 보여 주려고 따로 둠)
+# 가스 판정의 자세한 상태 이름 (예열 중인지 보여 주려고 따로 둠)
 SENSOR_LABELS = {"warming_up": "예열 중", "normal": "정상", "danger": "위험", "error": "오류"}
 
 
@@ -58,24 +56,23 @@ def main():
         controller.close()
         raise SystemExit(1)
 
-    print("시작합니다. (Ctrl+C로 멈춤) 가스 메시지는 gas_sender.py가 보냅니다. 켜져 있는지 확인하세요.")
+    print("시작합니다. (Ctrl+C로 멈춤) 가스 값은 센서 파이의 gas_sender.py가 보냅니다. 켜져 있는지 확인하세요.")
 
     previous = None  # 바로 앞에 출력한 내용 (바뀔 때만 출력해서 화면이 넘치지 않게 함)
     try:
         while True:
             camera_state, temperature, camera_age = camera_receiver.latest()
-            gas_state, gas_value, gas_age = gas_receiver.latest()
-            sensor_state = gas_receiver.latest_extra()
+            _, gas_value, gas_age = gas_receiver.latest()
 
-            result = controller.update(camera_state, camera_age, gas_state, gas_age)
+            result = controller.update(camera_state, camera_age, gas_value, gas_age, gas_receiver.count)
 
             temp_text = "-" if temperature is None else str(temperature)
             gas_text = "-" if gas_value is None else str(gas_value)
-            # 가스 메시지가 제때 오고 있을 때만 센서의 원래 상태(예열 중 등)를 보여 줌
-            if sensor_state in SENSOR_LABELS and gas_age <= comm_cfg.GAS_TIMEOUT_SECONDS:
-                gas_label = SENSOR_LABELS[sensor_state]
-            else:
+            # 가스는 판정의 자세한 상태(예열 중 등)를 보여 줌. 아직 한 번도 못 받았으면 단계만 보여 줌
+            if gas_receiver.count == 0:
                 gas_label = LABELS[result["gas"]]
+            else:
+                gas_label = SENSOR_LABELS[result["gas_detail"]]
             line = "[최종 {}] 카메라 {}({}도)  가스 {}({})  환풍기 {}  펌프 {}".format(
                 LABELS[result["level"]],
                 LABELS[result["camera"]], temp_text,
@@ -87,7 +84,7 @@ def main():
                 print(line)
                 previous = line
 
-            sleep(sensor_cfg.READ_INTERVAL)
+            sleep(comm_cfg.LOOP_INTERVAL)
 
     except KeyboardInterrupt:
         print("\n중단했습니다.")
