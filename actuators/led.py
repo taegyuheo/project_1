@@ -131,4 +131,4 @@ class Led(Device):
         """gpiozero 핀을 반납합니다. (close()가 대신 불러 줍니다)"""
         self.red.close()
         self.yellow.close()
-         self.green.close()
+        self.green.close()
