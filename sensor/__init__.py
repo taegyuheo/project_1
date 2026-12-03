@@ -8,8 +8,8 @@
 # 폴더 안의 파일
 #   pcf8591.py        I2C로 PCF8591에서 값(0~255) 읽기
 #   sensor_config.py  I2C 버스 번호, 입력 채널(IN0)
-#   gas_test.py       값과 전압을 화면에 출력해서 확인   실행: python3 gas_test.py
 #
 # 읽은 값을 MQTT로 보내는 코드는 communication 폴더에 있습니다. (communication/gas_sender.py)
+# 센서 값을 화면에 출력해서 확인하는 스크립트는 tests 폴더에 있습니다. (tests/gas_test.py)
 
 from sensor.pcf8591 import PCF8591, value_to_voltage

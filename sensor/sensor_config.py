@@ -37,4 +37,4 @@ GAS_CHANNEL = 0
 #      I2C_BUS = 3               위 i2cdetect 의 버스 번호와 같게
 #      GAS_CHANNEL = 0           MQ-2 를 꽂은 입력(IN0 이면 0)
 #
-# 연결이 되는지 확인하는 스크립트: python3 gas_test.py
+# 연결이 되는지 확인하는 스크립트: python3 tests/gas_test.py (프로젝트 폴더에서)

@@ -1,16 +1,16 @@
 # 가스 센서 값과 전압을 눈으로 확인하는 스크립트 (센서 라즈베리파이에서 실행)
-# 실행: python3 gas_test.py   (sensor 폴더 안에서, 또는 python3 sensor/gas_test.py)
+# 실행: python3 tests/gas_test.py   (프로젝트 폴더에서)
 # 멈추려면 Ctrl+C를 누르세요.
 #
 # 공기 중일 때, 손소독제나 가스를 가까이 댔을 때 값이 어떻게 변하는지 봅니다.
 # 위험인지 아닌지는 판단하지 않고 값만 보여 줍니다.
-# I2C 버스 번호와 채널(IN0)은 sensor_config.py에서 바꿀 수 있습니다.
+# I2C 버스 번호와 채널(IN0)은 sensor/sensor_config.py에서 바꿀 수 있습니다.
 
 import os
 import sys
 from time import sleep
 
-# sensor 폴더 안에서 실행해도 `from sensor import ...`가 되게 함 (폴더 이름이 sensor여야 함)
+# tests 폴더 안에서 실행해도 상위 폴더(프로젝트 폴더)의 sensor를 가져올 수 있게 함
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sensor import PCF8591, value_to_voltage
@@ -24,7 +24,7 @@ try:
     adc = PCF8591(bus_number=cfg.I2C_BUS)
 except OSError as e:
     print("I2C 버스 " + str(cfg.I2C_BUS) + "을(를) 열 수 없습니다: " + str(e))
-    print("sensor_config.py의 I2C_BUS가 맞는지 확인하세요. (ls /dev/i2c*)")
+    print("sensor/sensor_config.py의 I2C_BUS가 맞는지 확인하세요. (ls /dev/i2c*)")
     raise SystemExit(1)
 
 print("I2C 버스 " + str(cfg.I2C_BUS) + "의 채널 IN" + str(cfg.GAS_CHANNEL)
