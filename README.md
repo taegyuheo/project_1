@@ -16,9 +16,9 @@ project_1/
 │   ├── camera_sender.py           # 카메라 파이용: 가짜 온도 전송 (CameraSender)
 │   └── controller.py              # 상태별 규칙 적용 (Controller)
 │
-├── devices/                       # 출력 장치 클래스
+├── actuators/                       # 출력 장치 클래스
 │   ├── __init__.py
-│   ├── devices_config.py          # 핀 번호, 부저 속도표, 펌프 설정
+│   ├── actuators_config.py          # 핀 번호, 부저 속도표, 펌프 설정
 │   ├── base.py                    # 공통 부모 클래스 (Device)
 │   ├── led.py                     # LED (Led)
 │   ├── buzzer.py                  # 부저 (Buzzer)
@@ -45,7 +45,7 @@ project_1/
 |---|---|
 | `main.py` | 객체를 만들어 연결하고, 0.5초마다 가스·카메라 상태를 읽어 `Controller`에 넘김 |
 | `communication/` | MQTT 수신, 송신, 상태별 제어 규칙 |
-| `devices/` | gpiozero를 감싼 출력 장치 클래스와 핀 설정 |
+| `actuators/` | gpiozero를 감싼 출력 장치 클래스와 핀 설정 |
 | `sensor/` | PCF8591로 MQ-2 값을 읽고 정상/주의/위험으로 판정 |
 | `tests/` | 실제 장치를 움직여 눈과 귀로 확인하는 스크립트 |
 
@@ -76,7 +76,7 @@ python3 tests/gas_test.py          # 가스 센서 값과 상태 확인
 
 | 파일 | 내용 |
 |---|---|
-| `devices/devices_config.py` | LED·부저·펌프·환풍기 핀 번호, 부저 속도표, 펌프 릴레이 극성 |
+| `actuators/actuators_config.py` | LED·부저·펌프·환풍기 핀 번호, 부저 속도표, 펌프 릴레이 극성 |
 | `sensor/sensor_config.py` | 센서 채널, 읽는 간격, 평균 개수, 예열 시간, 주의/위험 기준값 |
 | `communication/communication_config.py` | 브로커 IP, 토픽, 위험 온도 기준, 제어 규칙 |
 

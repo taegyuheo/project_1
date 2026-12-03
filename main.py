@@ -8,7 +8,7 @@
 #
 # 가스 센서는 이 프로그램이 읽지 않습니다. 센서 파이(B)에서 communication/gas_sender.py를 실행해 두어야 합니다.
 #
-# 규칙과 판단 기준은 communication/communication_config.py, 핀 번호는 devices/devices_config.py를 따릅니다.
+# 규칙과 판단 기준은 communication/communication_config.py, 핀 번호는 actuators/actuators_config.py를 따릅니다.
 # 필요한 라이브러리: pip install paho-mqtt
 
 import os
@@ -19,11 +19,11 @@ from time import sleep
 # (그 파일들이 서로 `import communication_config`처럼 짧은 이름으로 가져오기 때문)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "communication"))
 
-from devices import devices_config as dev_cfg
+from actuators import actuators_config as dev_cfg
 import communication_config as comm_cfg
 from receiver import CameraReceiver, GasReceiver
 from controller import Controller
-from devices import Buzzer, Fan, Led, WaterPump
+from actuators import Buzzer, Fan, Led, WaterPump
 
 LABELS = {"normal": "정상", "danger": "위험"}
 

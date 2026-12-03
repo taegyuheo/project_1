@@ -5,7 +5,7 @@
 #   gas_sender.py             센서 파이용: 가스 센서 값을 읽어 MQTT로 보냄 (판단은 하지 않음)
 #   receiver.py               카메라와 가스 센서가 보낸 데이터를 MQTT로 받음 (CameraReceiver, GasReceiver)
 #   gas_judge.py              가스 값으로 정상/위험을 판단 (평균, 예열, 오류 처리)
-#   controller.py             카메라 상태 + 가스 판단으로 devices의 장치를 동작시킴
+#   controller.py             카메라 상태 + 가스 판단으로 actuators의 장치를 동작시킴
 #   communication_config.py   브로커 주소, 온도 기준, 제어 규칙
 #
 # 참고: 폴더 안의 파일들이 서로 `import communication_config`처럼 짧은 이름으로

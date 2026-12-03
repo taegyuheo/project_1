@@ -75,7 +75,7 @@ LEVEL_TO_COLOR = {
     "danger": "red",
 }
 
-# 최종 단계 -> 부저 속도 (None이면 울리지 않음). 속도 이름은 devices_config.BUZZER_SPEEDS 참고
+# 최종 단계 -> 부저 속도 (None이면 울리지 않음). 속도 이름은 actuators_config.BUZZER_SPEEDS 참고
 LEVEL_TO_BUZZER = {
     "normal": None,
     "danger": "fast",
