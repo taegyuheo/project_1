@@ -1,102 +1,53 @@
-# A(브로커 라즈베리파이)에서 실행하는 진입점
+# 가스 센서 값과 버튼으로 LED, 부저, 서보를 제어하는 실행 파일
 # 실행: python3 main.py   (프로젝트 폴더에서)
 # 멈추려면 Ctrl+C를 누르세요.
-#
-# 하는 일 (LOOP_INTERVAL초마다 반복)
-#   1. 브로커에서 받아 둔 가장 최근 카메라 상태와 가스 값을 가져온다.
-#   2. 카메라 상태와 가스 값을 판단해서 LED, 부저, 환풍기, 워터펌프(펌프 1)를 제어한다.
-#
-# 가스 센서는 이 프로그램이 읽지 않습니다. 센서 파이(B)에서 communication/gas_sender.py를 실행해 두어야 합니다.
-#
-# 규칙과 판단 기준은 communication/communication_config.py, 핀 번호는 actuators/actuators_config.py를 따릅니다.
-# 필요한 라이브러리: pip install paho-mqtt
 
-import os
-import sys
 from time import sleep
 
-# communication 폴더 안의 파일(receiver, controller, communication_config)을 바로 가져올 수 있게 함
-# (그 파일들이 서로 `import communication_config`처럼 짧은 이름으로 가져오기 때문)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "communication"))
+from actuators import Buzzer, Led, Servo, actuators_config as acfg
+from sensor import PCF8591, Switch, sensor_config as scfg
 
-from actuators import actuators_config as dev_cfg
-import communication_config as comm_cfg
-from receiver import CameraReceiver, GasReceiver
-from controller import Controller
-from actuators import Buzzer, Fan, Led, WaterPump
+# 가스 센서 기준값 (0~255). 예시이므로 tests/gas_test.py로 확인한 뒤 바꾸세요.
+GAS_LIMIT = 150
 
-LABELS = {"normal": "정상", "danger": "위험"}
+# 1) 객체 만들기: 핀 번호는 config에서 가져옵니다
+led = Led(acfg.RED_PIN, acfg.GREEN_PIN, acfg.YELLOW_PIN)  # 순서: 빨강, 초록, 노랑
+buzzer = Buzzer(acfg.BUZZER_PIN, speeds=acfg.BUZZER_SPEEDS)
+servo = Servo(acfg.SERVO_PIN, min_pulse=acfg.SERVO_MIN_PULSE, max_pulse=acfg.SERVO_MAX_PULSE)
+switch = Switch(scfg.SWITCH_PIN)
+adc = PCF8591(bus_number=scfg.I2C_BUS)
 
-# 가스 판정의 자세한 상태 이름 (예열 중인지 보여 주려고 따로 둠)
-SENSOR_LABELS = {"warming_up": "예열 중", "normal": "정상", "danger": "위험", "error": "오류"}
+# 2) try 안에서 동작시키기
+try:
+    while True:
+        gas = adc.read(scfg.GAS_CHANNEL)  # 가스 센서 값 (0~255)
 
+        if gas > GAS_LIMIT:
+            # 위험: 빨강 깜빡임 + 빠른 부저
+            led.blink("red")
+            buzzer.beep("fast")
+        elif switch.was_pressed():
+            # 버튼을 누르면: 초록 켜짐 + 서보 90도
+            led.on("green")
+            buzzer.off()
+            servo.move(90)
+            sleep(1)  # 서보가 움직일 시간을 줌
+        else:
+            # 평상시: 노랑 깜빡임 + 서보 0도
+            led.blink("yellow")
+            buzzer.off()
+            servo.move(0)
 
-def build_controller():
-    light = Led(dev_cfg.RED_PIN, dev_cfg.GREEN_PIN)
-    buzzer = Buzzer(dev_cfg.BUZZER_PIN, speeds=dev_cfg.BUZZER_SPEEDS)
-    fan = Fan(dev_cfg.FAN_PIN)
-    # 자동 제어에는 펌프 1만 연결합니다. (펌프 2는 water_pump_test.py 등에서 따로 사용)
-    pump = WaterPump(dev_cfg.PUMPS["pump1"], active_high=dev_cfg.PUMP_ACTIVE_HIGH, name="pump1")
-    return Controller(light, buzzer, fan, pump)
+        print(gas, led.status(), servo.status())
+        sleep(0.5)  # CPU를 다 쓰지 않게 잠깐 쉼
 
+except KeyboardInterrupt:  # Ctrl+C로 멈출 때
+    print("중단했습니다.")
 
-def main():
-    camera_receiver = CameraReceiver()
-    gas_receiver = GasReceiver()
-    controller = build_controller()
-
-    try:
-        camera_receiver.start()
-        gas_receiver.start()
-    except OSError as e:
-        print("접속 실패: " + str(e))
-        print("communication/communication_config.py의 BROKER_HOST가 맞는지, mosquitto가 실행 중인지 확인하세요.")
-        camera_receiver.stop()
-        gas_receiver.stop()
-        controller.close()
-        raise SystemExit(1)
-
-    print("시작합니다. (Ctrl+C로 멈춤) 가스 값은 센서 파이의 gas_sender.py가 보냅니다. 켜져 있는지 확인하세요.")
-
-    previous = None  # 바로 앞에 출력한 내용 (바뀔 때만 출력해서 화면이 넘치지 않게 함)
-    try:
-        while True:
-            camera_state, temperature, camera_age = camera_receiver.latest()
-            _, gas_value, gas_age = gas_receiver.latest()
-
-            result = controller.update(camera_state, camera_age, gas_value, gas_age, gas_receiver.count)
-
-            temp_text = "-" if temperature is None else str(temperature)
-            gas_text = "-" if gas_value is None else str(gas_value)
-            # 가스는 판정의 자세한 상태(예열 중 등)를 보여 줌. 아직 한 번도 못 받았으면 단계만 보여 줌
-            if gas_receiver.count == 0:
-                gas_label = LABELS[result["gas"]]
-            else:
-                gas_label = SENSOR_LABELS[result["gas_detail"]]
-            line = "[최종 {}] 카메라 {}({}도)  가스 {}({})  환풍기 {}  펌프 {}".format(
-                LABELS[result["level"]],
-                LABELS[result["camera"]], temp_text,
-                gas_label, gas_text,
-                "ON" if result["fan"] else "OFF",
-                "ON" if result["pump"] else "OFF",
-            )
-            if line != previous:
-                print(line)
-                previous = line
-
-            sleep(comm_cfg.LOOP_INTERVAL)
-
-    except KeyboardInterrupt:
-        print("\n중단했습니다.")
-
-    finally:
-        # 어떻게 끝나든 항상 실행됨: 받기를 멈추고, 장치를 끄고 핀을 반납
-        camera_receiver.stop()
-        gas_receiver.stop()
-        controller.close()
-        print("모든 장치를 끄고 반납했습니다. 카메라 메시지 " + str(camera_receiver.count)
-              + "건, 가스 메시지 " + str(gas_receiver.count) + "건을 받았습니다.")
-
-
-if __name__ == "__main__":
-    main()
+# 3) 무슨 일이 있어도 마지막에 핀을 반납
+finally:
+    led.close()
+    buzzer.close()
+    servo.close()
+    switch.close()
+    adc.close()
